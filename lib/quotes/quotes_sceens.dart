@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:workon_dart/pdf_service.dart';
 import '../clients/client_repository.dart';
-
 // ============================================================================
 // ESTRUTURA DE DADOS: O ITEM DO ORÇAMENTO
 // ============================================================================
@@ -311,7 +311,7 @@ class _QuoteBuilderScreenState extends State<QuoteBuilderScreen> {
           ),
 
           // RODAPÉ: VALOR TOTAL E GERAR PDF
-          Container(
+         Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -319,6 +319,8 @@ class _QuoteBuilderScreenState extends State<QuoteBuilderScreen> {
             ),
             child: SafeArea(
               child: Column(
+                // mainAxisSize: MainAxisSize.min garante que a coluna não ocupe mais espaço do que precisa
+                mainAxisSize: MainAxisSize.min, 
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -331,9 +333,12 @@ class _QuoteBuilderScreenState extends State<QuoteBuilderScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: azulEscuro, foregroundColor: areia,
+                  
+                  // BOTÃO 1: PRÉ-VISUALIZAR O PDF (O seu código original)
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: azulEscuro,
+                      side: BorderSide(color: azulEscuro, width: 2),
                       minimumSize: const Size(double.infinity, 50),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -349,7 +354,40 @@ class _QuoteBuilderScreenState extends State<QuoteBuilderScreen> {
                         ),
                       );
                     },
-                    child: const Text('GERAR PDF PROFISSIONAL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    child: const Text('PRÉ-VISUALIZAR PDF', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  ),
+                  
+                  const SizedBox(height: 10), // Espacinho entre os botões
+                  
+                  // BOTÃO 2: GERAR E ENVIAR DIRETO PARA O WHATSAPP (A Nova Magia!)
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green.shade600, // Verde WhatsApp
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.share, size: 20),
+                    label: const Text('ENVIAR PELO WHATSAPP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    onPressed: _itens.isEmpty || modoEdicao ? null : () async {
+                      try {
+                        // 1. Transforma a lista de itens num texto para o PDF ler
+                        // NOTA: Ajuste "item.nome" para o nome correto da variável que guarda o título do seu item (ex: item.titulo, item.descricao)
+                        String descricaoFormatada = _itens.map((item) => '- ${item.descricao}').join('\n');
+
+                        // 2. Chama a nossa fábrica de PDFs
+                        await PdfService.gerarECompartilharOrcamento(
+                          nomeCliente: widget.cliente.name, // Ajuste para a variável que tem o nome do cliente
+                          descricaoServicos: descricaoFormatada,
+                          valorTotal: _valorTotalGeral.toStringAsFixed(2).replaceAll('.', ','),
+                        );
+                      } catch (e) {
+                        // Se algo der errado, avisa na tela
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Erro ao partilhar: $e'), backgroundColor: Colors.redAccent),
+                        );
+                      }
+                    },
                   ),
                 ],
               ),

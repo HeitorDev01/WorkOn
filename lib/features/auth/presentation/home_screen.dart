@@ -1,9 +1,10 @@
 import 'dart:async'; // NOVO: Necessário para ouvir a rede continuamente
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart'; // NOVO: O pacote que instalámos
 import 'package:workon_dart/clients/clients_screens.dart';
+import 'package:workon_dart/profile/profile_screen.dart';
 import 'package:workon_dart/quotes/quotes_sceens.dart';
-import 'package:workon_dart/settings/settings_screen.dart';
 import 'package:workon_dart/task/task_repository.dart';
 import '../../auth/data/repositories/auth_repository_impl.dart';
 
@@ -258,37 +259,66 @@ class _HomeScreenState extends State<HomeScreen> {
            padding: EdgeInsets.zero, // Remove a margem branca no topo
            children: [
              DrawerHeader(
-               decoration: BoxDecoration(color: azulEscuro),
-               child: Column(
-                 crossAxisAlignment: CrossAxisAlignment.start,
-                 mainAxisAlignment: MainAxisAlignment.end,
-                 children: [
-                   CircleAvatar(
-                     radius: 30,
-                     backgroundColor: areia,
-                     child: Icon(Icons.person, color: azulEscuro, size: 35),
-                   ),
-                   const SizedBox(height: 12),
-                   Text('WorkOn', style: TextStyle(color: areia, fontSize: 20, fontWeight: FontWeight.bold)),
-                 ],
-               ),
-             ),
-             ListTile(
-               leading: Icon(Icons.settings, color: areia),
-               title: Text('Configurações do Perfil', style: TextStyle(color: areia)),
-               onTap: () {
-                 Navigator.pop(context); // Fecha o menu
-                 Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
-               },
-             ),
-             ListTile(
-               leading: Icon(Icons.people, color: areia),
-               title: Text('Gestão de Clientes', style: TextStyle(color: areia)),
-               onTap: () {
-                 Navigator.pop(context);
-                 Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientsScreen()));
-               },
-             ),
+                decoration: BoxDecoration(color: azulEscuro),
+                // O StreamBuilder fica "escutando" o Firebase. Se o perfil mudar, ele atualiza aqui na hora!
+                child: StreamBuilder<User?>(
+                  stream: FirebaseAuth.instance.userChanges(),
+                  builder: (context, snapshot) {
+                    final user = snapshot.data;
+                    
+                    // Lógica inteligente: Se tiver nome, mostra. Se não, mostra 'WorkOn'
+                    final nomeParaMostrar = (user?.displayName != null && user!.displayName!.isNotEmpty)
+                        ? user.displayName!
+                        : 'WorkOn';
+                        
+                    final fotoParaMostrar = user?.photoURL;
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        CircleAvatar(
+                          radius: 30,
+                          backgroundColor: areia,
+                          // Se tiver foto na nuvem, mostra. Se não, mostra o ícone de pessoa.
+                          backgroundImage: fotoParaMostrar != null ? NetworkImage(fotoParaMostrar) : null,
+                          child: fotoParaMostrar == null
+                              ? Icon(Icons.person, color: azulEscuro, size: 35)
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          nomeParaMostrar,
+                          style: TextStyle(color: areia, fontSize: 20, fontWeight: FontWeight.bold),
+                          maxLines: 1, // Impede que um nome gigante quebre o visual do menu
+                          overflow: TextOverflow.ellipsis, // Coloca "..." se o nome for grande demais
+                        ),
+                      ],
+                    );
+                  }
+                ),
+              ),
+             // 1. PORTA DO PERFIL (Agora vai para o ecrã com a foto!)
+              ListTile(
+                leading: Icon(Icons.settings, color: areia),
+                title: Text('Configurações do Perfil', style: TextStyle(color: areia)),
+                onTap: () {
+                  Navigator.pop(context); // Fecha o menu
+                  // FIO CORRIGIDO: Chama o ProfileScreen
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+                },
+              ),
+              
+              // 2. PORTA DE CLIENTES (Agora vai para a lista de clientes!)
+              ListTile(
+                leading: Icon(Icons.people, color: areia),
+                title: Text('Gestão de Clientes', style: TextStyle(color: areia)),
+                onTap: () {
+                  Navigator.pop(context); // Fecha o menu
+                  // FIO CORRIGIDO: Chama o ClientsScreen (e a armadilha foi removida)
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientsScreen()));
+                },
+              ),
              ListTile(
                leading: Icon(Icons.request_quote, color: areia),
                title: Text('Orçamentos (PDF)', style: TextStyle(color: areia)),

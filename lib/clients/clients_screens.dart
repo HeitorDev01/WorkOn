@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:workon_dart/communication_service.dart';
 import 'client_repository.dart';
-
 class ClientsScreen extends StatefulWidget {
   const ClientsScreen({super.key});
 
@@ -242,14 +242,43 @@ class _ClientsScreenState extends State<ClientsScreen> {
                               Text(cliente.phone, style: TextStyle(color: azulEscuro.withOpacity(0.6), fontSize: 12)),
                           ],
                         ),
-                        trailing: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        // NOVO TRAILING COM BOTÃO DE WHATSAPP
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min, // Impede que o Row ocupe a tela toda e quebre o layout
                           children: [
-                            Text(
-                              '${cliente.servicosPrestados}', // Mostra a qtde de serviços para o ranking
-                              style: TextStyle(color: azulEscuro, fontWeight: FontWeight.bold, fontSize: 18),
+                            // Só mostra o botão se o cliente tiver um telefone cadastrado
+                            if (cliente.phone.isNotEmpty)
+                              IconButton(
+                                icon: const Icon(Icons.chat_outlined, color: Colors.green, size: 28),
+                                tooltip: 'Chamar no WhatsApp',
+                                onPressed: () async {
+                                  try {
+                                    // AQUI ACONTECE A MÁGICA!
+                                    await CommunicationService.abrirWhatsApp(
+                                      telefone: cliente.phone,
+                                      mensagem: 'Olá ${cliente.name}, tudo bem? Aqui é do app WorkOn!',
+                                    );
+                                  } catch (e) {
+                                    // Se der erro (ex: celular sem WhatsApp instalado), avisa o usuário
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent),
+                                    );
+                                  }
+                                },
+                              ),
+                            const SizedBox(width: 8), // Espacinho entre o botão e o número
+                            
+                            // A SUA COLUNA ANTIGA CONTINUA AQUI INTACTA
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '${cliente.servicosPrestados}',
+                                  style: TextStyle(color: azulEscuro, fontWeight: FontWeight.bold, fontSize: 18),
+                                ),
+                                const Text('Serviços', style: TextStyle(color: Colors.grey, fontSize: 10)),
+                              ],
                             ),
-                            const Text('Serviços', style: TextStyle(color: Colors.grey, fontSize: 10)),
                           ],
                         ),
                         onTap: () {
