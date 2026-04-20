@@ -114,6 +114,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
+                    
                     onPressed: () async {
                       if (nomeController.text.trim().isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -303,4 +304,5 @@ class _ClientsScreenState extends State<ClientsScreen> {
       ),
     );
   }
+
 }
